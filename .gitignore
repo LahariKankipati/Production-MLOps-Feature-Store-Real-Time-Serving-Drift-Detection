@@ -1,0 +1,75 @@
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python caches and tooling
+__pycache__/
+*.py[cod]
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging / build outputs
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Logs and local runtime files
+*.log
+*.pid
+*.out
+*.err
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!env.example
+*.env
+*.local
+*.secret
+*.secrets
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.csr
+*.ovpn
+*.tfvars
+*.tfvars.json
+*credentials*
+*secret*
+secrets/
+
+# Databases and local state
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Generated project artifacts
+data/models/*.joblib
+data/reports/

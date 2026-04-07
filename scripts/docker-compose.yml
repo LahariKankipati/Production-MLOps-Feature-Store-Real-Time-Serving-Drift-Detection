@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+
+  # ── Online feature store ───────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ── Offline feature store ──────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-featurestore}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-featurestore}
+      POSTGRES_DB: ${POSTGRES_DB:-featurestore}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U featurestore"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── ML Feature Serving API ─────────────────────────────────────────────────
+  api:
+    build: .
+    ports:
+      - "8002:8002"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - POSTGRES_URL=postgresql://featurestore:featurestore@postgres:5432/featurestore
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
+
+  # ── Metrics collection ─────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./scripts/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+
+  # ── Monitoring dashboard ───────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/provisioning/dashboards/grafana_dashboard.json
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./scripts/grafana_datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+      - ./scripts/grafana_dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml
+      - ./scripts/grafana_dashboard.json:/etc/grafana/provisioning/dashboards/grafana_dashboard.json
+    depends_on:
+      - prometheus
+      - postgres
+
+volumes:
+  postgres_data:
+  grafana_data:
